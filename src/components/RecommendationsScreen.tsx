@@ -19,6 +19,9 @@ export const RecommendationsScreen: React.FC<RecommendationsScreenProps> = ({
 }) => {
   const [activeFilter, setActiveFilter] = useState<string>('Tümü');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiAdvice, setAiAdvice] = useState('');
+  const [aiError, setAiError] = useState('');
 
   const filterOptions = [
     { label: 'Tümü', count: SEED_DATABASE.length },
@@ -106,6 +109,39 @@ export const RecommendationsScreen: React.FC<RecommendationsScreenProps> = ({
       return true;
     });
   }, [processedSeeds, activeFilter, searchQuery]);
+
+  const requestAiRecommendation = async () => {
+    setAiLoading(true);
+    setAiError('');
+    setAiAdvice('');
+    const fieldSummary = [
+      'Konum: ' + (field.city || 'Belirtilmedi') + ' / ' + (field.district || 'Belirtilmedi'),
+      'Rakım: ' + (field.altitude || 'Bilinmiyor') + ' m',
+      'Toprak: ' + (field.soilType || 'Bilinmiyor'),
+      'pH: ' + (field.soilPh || 'Bilinmiyor'),
+      'Sulama: ' + (field.hasIrrigation ? 'Var' : 'Yok / belirtilmedi'),
+      'Önceki ürün: ' + (field.previousCrop || 'Belirtilmedi'),
+      'Arazi: ' + (field.areaDekar || 'Bilinmiyor') + ' dekar',
+      'Toprak nemi: ' + (field.soilMoisture ?? 'Bilinmiyor') + '%',
+    ].join('\n');
+    const prompt = 'Bu tarla profiline göre Tohum Seçici kataloğunda değerlendirilebilecek ürün ve çeşitleri öner. Her öneri için neden uygun olduğunu, su ihtiyacını, ekim/dikim zamanını ve dikkat edilmesi gereken riskleri açıkla. Katalogda bulunmayan çeşidi kesin varmış gibi söyleme; verim garantisi verme. Gübre veya bitki koruma ürünü için etiketsiz doz yazma. Eksik tarla verilerini belirt ve gerektiğinde yerel ziraat mühendisine/toprak analizine yönlendir. Cevabı Türkçe, kısa başlıklar ve maddelerle yaz.\n\nTarla profili:\n' + fieldSummary;
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: prompt, history: [], field }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || ('Yapay zekâ isteği başarısız (HTTP ' + response.status + ').'));
+      if (data.provider && data.provider !== 'gemini') throw new Error('Gemini şu anda yanıt veremedi. API anahtarı ve model ayarlarını kontrol edin.');
+      if (!data.reply) throw new Error('Yapay zekâ boş yanıt döndürdü.');
+      setAiAdvice(data.reply);
+    } catch (error) {
+      setAiError(error instanceof Error ? error.message : 'Yapay zekâ önerisi alınamadı.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 pb-28 pt-4">
@@ -224,6 +260,33 @@ export const RecommendationsScreen: React.FC<RecommendationsScreenProps> = ({
           </button>
         </div>
       )}
+
+      {/* AI-powered personalized recommendation */}
+      <section className="mt-5 rounded-2xl border border-[#b7d9ad] bg-gradient-to-br from-[#f0f8ed] to-white p-4 md:p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-11 h-11 shrink-0 rounded-xl bg-[#154212] text-white flex items-center justify-center">
+              <span className="material-symbols-outlined text-[24px]">auto_awesome</span>
+            </div>
+            <div>
+              <h2 className="text-base md:text-lg font-bold text-[#154212]">Yapay Zekâ ile Tarlama Özel Öneri</h2>
+              <p className="mt-1 text-xs md:text-sm text-[#42493e] leading-relaxed">
+                Gemini; konum, rakım, toprak, sulama ve önceki ürün bilgilerini değerlendirerek sana özel tohum önerileri hazırlasın.
+              </p>
+            </div>
+          </div>
+          <button type="button" onClick={requestAiRecommendation} disabled={aiLoading} className="shrink-0 px-4 py-2.5 rounded-xl bg-[#154212] text-white text-sm font-bold hover:bg-[#2d5a27] disabled:opacity-60 disabled:cursor-wait transition-colors cursor-pointer flex items-center justify-center gap-2">
+            <span className="material-symbols-outlined text-[18px]">{aiLoading ? 'progress_activity' : 'psychology'}</span>
+            {aiLoading ? 'Analiz ediliyor...' : 'Yapay Zekâya Sor'}
+          </button>
+        </div>
+        {aiError && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">{aiError}</div>}
+        {aiAdvice && <div className="mt-4 rounded-xl border border-[#c2c9bb]/60 bg-white p-4">
+          <h3 className="text-sm font-bold text-[#154212] mb-2 flex items-center gap-2"><span className="material-symbols-outlined text-[18px]">eco</span>Gemini'nin tarla analizi</h3>
+          <div className="whitespace-pre-wrap text-sm leading-relaxed text-[#191c1b]">{aiAdvice}</div>
+          <p className="mt-3 pt-2 border-t border-[#e6e9e7] text-[10px] text-[#72796e]">Öneriler genel bilgilendirmedir. Ekim kararı öncesinde güncel toprak analizi, sertifikalı tohum etiketi ve yerel uzman görüşü kontrol edilmelidir.</p>
+        </div>}
+      </section>
 
       {/* Search Bar & Filters Section */}
       <section className="mt-5 space-y-3">
