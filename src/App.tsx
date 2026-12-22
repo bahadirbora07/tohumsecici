@@ -164,6 +164,7 @@ export default function App() {
       {/* Main View Area */}
       <main className="flex-1 w-full">
         {currentTab === 'home' && (
+          <>
           <HomeScreen
             field={field}
             onOpenFieldModal={() => setIsFieldModalOpen(true)}
@@ -176,6 +177,7 @@ export default function App() {
             isGpsLocating={isGpsLoading}
           />
           <SavedFieldsPanel currentField={field} onLoad={(savedField) => setField(savedField)} />
+          </>
         )}
 
         {currentTab === 'chat' && (
