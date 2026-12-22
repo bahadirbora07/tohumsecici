@@ -13,6 +13,7 @@ import { HistoryModal } from './components/HistoryModal';
 import { InfoModals } from './components/InfoModals';
 import { OfficialPlantListScreen } from './components/OfficialPlantListScreen';
 import { requestDeviceGpsLocation } from './utils/gpsService';
+import { SavedFieldsPanel } from './components/SavedFieldsPanel';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<TabType>('home');
@@ -174,6 +175,7 @@ export default function App() {
             onTriggerGps={handleTriggerGps}
             isGpsLocating={isGpsLoading}
           />
+          <SavedFieldsPanel currentField={field} onLoad={(savedField) => setField(savedField)} />
         )}
 
         {currentTab === 'chat' && (
