@@ -21,6 +21,7 @@ export const RecommendationsScreen: React.FC<RecommendationsScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiAdvice, setAiAdvice] = useState('');
+  const [aiAdviceSource, setAiAdviceSource] = useState<'gemini' | 'local' | ''>('');
   const [aiError, setAiError] = useState('');
 
   const filterOptions = [
@@ -110,10 +111,36 @@ export const RecommendationsScreen: React.FC<RecommendationsScreenProps> = ({
     });
   }, [processedSeeds, activeFilter, searchQuery]);
 
+
+  const buildLocalAdvice = () => {
+    const ranked = [...processedSeeds]
+      .sort((a, b) => b.matchPercentage - a.matchPercentage)
+      .slice(0, 3);
+    const fieldSummary = [
+      'Konum: ' + (field.city ? field.city + ' / ' + (field.district || 'ilçe belirtilmedi') : 'Belirtilmedi'),
+      'Rakım: ' + (field.altitude || 'Bilinmiyor') + ' m',
+      'Toprak: ' + (field.soilType || 'Bilinmiyor'),
+      'Sulama: ' + (field.hasIrrigation ? 'Var' : 'Yok / belirtilmedi'),
+      'Önceki ürün: ' + (field.previousCrop || 'Belirtilmedi'),
+      'Arazi: ' + (field.areaDekar || 'Bilinmiyor') + ' dekar',
+    ].join('\\n');
+    const recommendations = ranked.map((seed, index) =>
+      (index + 1) + '. ' + seed.name + ' — ' + seed.variety +
+      '\\n   Katalog eşleşme puanı: %' + seed.matchPercentage +
+      '\\n   Su ihtiyacı: ' + seed.waterRequirement +
+      '\\n   Ekim/dikim dönemi: ' + seed.sowingSeason +
+      '\\n   Katalog bilgisi: ' + seed.description
+    ).join('\\n\\n');
+    return 'Gemini bağlantısı şu anda etkin değil; bu nedenle öneriler uygulamanın kendi kataloğu ve tarla bilgilerine göre çevrimdışı oluşturuldu.\\n\\nTarla özeti:\\n' +
+      fieldSummary + '\\n\\nKatalogdaki öne çıkan seçenekler:\\n' + recommendations +
+      '\\n\\nÖnemli: Bu sıralama ön elemedir; kesin verim tahmini veya ekim garantisi değildir. Ekimden önce güncel toprak analizi, bölgesel ekim takvimi ve sertifikalı tohum etiketi kontrol edilmelidir.';
+  };
+
   const requestAiRecommendation = async () => {
     setAiLoading(true);
     setAiError('');
     setAiAdvice('');
+    setAiAdviceSource('');
     const fieldSummary = [
       'Konum: ' + (field.city || 'Belirtilmedi') + ' / ' + (field.district || 'Belirtilmedi'),
       'Rakım: ' + (field.altitude || 'Bilinmiyor') + ' m',
@@ -133,11 +160,17 @@ export const RecommendationsScreen: React.FC<RecommendationsScreenProps> = ({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || ('Yapay zekâ isteği başarısız (HTTP ' + response.status + ').'));
-      if (data.provider && data.provider !== 'gemini') throw new Error('Gemini şu anda yanıt veremedi. API anahtarı ve model ayarlarını kontrol edin.');
+      if (data.provider && data.provider !== 'gemini') {
+        setAiAdvice(buildLocalAdvice());
+        setAiAdviceSource('local');
+        return;
+      }
       if (!data.reply) throw new Error('Yapay zekâ boş yanıt döndürdü.');
       setAiAdvice(data.reply);
-    } catch (error) {
-      setAiError(error instanceof Error ? error.message : 'Yapay zekâ önerisi alınamadı.');
+      setAiAdviceSource('gemini');
+    } catch (_error) {
+      setAiAdvice(buildLocalAdvice());
+      setAiAdviceSource('local');
     } finally {
       setAiLoading(false);
     }
@@ -282,7 +315,7 @@ export const RecommendationsScreen: React.FC<RecommendationsScreenProps> = ({
         </div>
         {aiError && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">{aiError}</div>}
         {aiAdvice && <div className="mt-4 rounded-xl border border-[#c2c9bb]/60 bg-white p-4">
-          <h3 className="text-sm font-bold text-[#154212] mb-2 flex items-center gap-2"><span className="material-symbols-outlined text-[18px]">eco</span>Gemini'nin tarla analizi</h3>
+          <h3 className="text-sm font-bold text-[#154212] mb-2 flex items-center gap-2"><span className="material-symbols-outlined text-[18px]">eco</span>{aiAdviceSource === 'gemini' ? 'Gemini tarla analizi' : 'Çevrimdışı akıllı katalog önerisi'}</h3>
           <div className="whitespace-pre-wrap text-sm leading-relaxed text-[#191c1b]">{aiAdvice}</div>
           <p className="mt-3 pt-2 border-t border-[#e6e9e7] text-[10px] text-[#72796e]">Öneriler genel bilgilendirmedir. Ekim kararı öncesinde güncel toprak analizi, sertifikalı tohum etiketi ve yerel uzman görüşü kontrol edilmelidir.</p>
         </div>}
