@@ -104,7 +104,7 @@ export const SavedFieldsPanel: React.FC<Props> = ({ currentField, onLoad }) => {
                   <button onClick={() => { onLoad({ ...item.field }); setNotice(item.name + ' yüklendi.'); }} className="flex-1 rounded-lg bg-[#e2f0dd] px-3 py-2 text-xs font-bold text-[#154212] hover:bg-[#d2e8ca]">
                     Bu araziyi aç
                   </button>
-                  <button onClick={() => removeSaved(item.id)} className="rounded-lg border border-[#d5bdb4] px-3 py-2 text-xs font-semibold text-[#8b3d2c] hover:bg-[#fff1ec]} aria-label={item.name + ' kaydını sil'}>
+                  <button onClick={() => removeSaved(item.id)} className="rounded-lg border border-[#d5bdb4] px-3 py-2 text-xs font-semibold text-[#8b3d2c] hover:bg-[#fff1ec]" aria-label={item.name + ' kaydını sil'}>
                     Sil
                   </button>
                 </div>
