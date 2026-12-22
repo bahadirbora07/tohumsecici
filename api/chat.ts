@@ -51,7 +51,10 @@ export default async function handler(req: any, res: any) {
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
-    if (apiKey) {
+    if (!apiKey) {
+      return send(res, 503, { error: 'GEMINI_API_KEY Vercel ortam değişkenlerinde tanımlı değil.', success: false, provider: 'unavailable' });
+    }
+    {
       const ai = new GoogleGenAI({ apiKey });
       const safeHistory = Array.isArray(history) ? history.slice(-8) : [];
       const contents = safeHistory
@@ -65,11 +68,21 @@ export default async function handler(req: any, res: any) {
         parts: [{ text: `[Tarla bilgisi]\n${fieldContext}\n\nÇiftçinin mesajı: ${message.slice(0, 5000)}` }],
       });
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents,
-        config: { systemInstruction: AGRONOMIST_SYSTEM_PROMPT, temperature: 0.7 },
-      });
+      let response: any = null;
+      let lastModelError: unknown = null;
+      for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite']) {
+        try {
+          response = await ai.models.generateContent({
+            model,
+            contents,
+            config: { systemInstruction: AGRONOMIST_SYSTEM_PROMPT, temperature: 0.7 },
+          });
+          if (response.text?.trim()) break;
+        } catch (modelError) {
+          lastModelError = modelError;
+        }
+      }
+      if (!response?.text?.trim() && lastModelError) throw lastModelError;
 
       const reply = response.text?.trim();
       if (reply) {
