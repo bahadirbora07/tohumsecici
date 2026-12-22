@@ -1,0 +1,6 @@
+{
+  "name": "Tohum Seçici",
+  "description": "Tarlanız, ikliminiz ve toprak özellikleriniz için yapay zeka destekli akıllı tohum öneri ve analiz uygulaması.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

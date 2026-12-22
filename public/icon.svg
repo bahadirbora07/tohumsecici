@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="128" fill="#154212"/>
+  <circle cx="256" cy="256" r="180" fill="#2d5a27" opacity="0.6"/>
+  <!-- Leaf / Seedling Path -->
+  <path d="M256 120 C340 120 400 180 400 264 C400 348 336 392 256 392 C176 392 112 348 112 264 C112 180 172 120 256 120 Z" fill="#bcf0ae" opacity="0.2"/>
+  <path d="M256 130 C190 130 140 185 140 255 C140 330 195 380 256 380 C270 380 370 370 370 255 C370 180 320 130 256 130 Z" fill="#a1d494"/>
+  <path d="M256 380 C256 280 270 200 370 150 C290 200 256 260 256 380 Z" fill="#154212"/>
+  <path d="M256 260 C230 220 180 210 160 215 C190 240 230 245 256 260 Z" fill="#2d5a27"/>
+  <circle cx="340" cy="180" r="18" fill="#ffffff" opacity="0.9"/>
+</svg>
