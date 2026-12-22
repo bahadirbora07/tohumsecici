@@ -1,0 +1,47 @@
+name: Prepare preview source
+
+on:
+  push:
+    branches:
+      - api-fix-preview
+    paths:
+      - .github/workflows/restore-source.yml
+      - tohum-secici-vercel.zip
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: api-fix-preview
+          fetch-depth: 0
+
+      - name: Extract the original app without changing its design
+        run: |
+          test -f tohum-secici-vercel.zip
+          mkdir -p /tmp/tohum-secici-source
+          unzip -q tohum-secici-vercel.zip -d /tmp/tohum-secici-source
+          test -f /tmp/tohum-secici-source/tohum-secici-vercel/package.json
+          cp -a /tmp/tohum-secici-source/tohum-secici-vercel/. .
+          rm -rf scripts/__pycache__
+          test -f package.json
+          test -f api/chat.ts
+          test -d src
+
+      - name: Commit source files to the preview branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+            exit 0
+          fi
+          git commit -m "Prepare Tohum Seçici preview source"
+          git push origin HEAD:api-fix-preview
